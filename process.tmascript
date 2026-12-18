@@ -1,0 +1,13 @@
+state.edge = (input.clock > 0.5) > state.prev
+state.prev = input.clock > 0.5
+state.len = floor(param.length)
+state.step = select(input.reset > 0.5, -1, (state.step + state.edge) % state.len)
+state.hit = select(input.reset > 0.5, 0, select(state.edge, (((state.step + floor(param.rotate)) * floor(param.hits)) % state.len < floor(param.hits)) * (random() < 2.01 * param.chance - 1.005), state.hit))
+state.env = select(state.edge * state.hit, 1, state.env * (1 - 1 / (param.decay * sample_rate)))
+state.increment = min(0.17, (param.tone / sample_rate) * exp2(input.pitch))
+state.phase = wrap(state.phase + state.increment)
+state.mod = wrap(state.mod + state.increment * 2.73)
+out.audio = state.env * tanh(sin(6.2831853 * state.phase + sin(6.2831853 * state.mod) * (param.metal + input.metal_cv)) + param.noise * random()) * 0.55
+out.gate = state.hit * state.prev
+out.env = state.env
+out.step = max(0, state.step) / state.len
